@@ -10,7 +10,6 @@ build/
 .venv/
 venv/
 .conda/
-*.egg
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -58,21 +57,6 @@ obj/
 *.user
 *.suo
 *.cache
-
-# ===== 压缩包 / 数据 =====
-*.zip
-*.tar.gz
-*.rar
-*.7z
-*.csv
-*.tsv
-
-# ===== 图片 =====
-*.png
-*.jpg
-*.jpeg
-*.gif
-*.svg
 
 # ===== 操作系统 =====
 .DS_Store
