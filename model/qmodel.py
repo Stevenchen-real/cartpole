@@ -1,0 +1,73 @@
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import torch.optim as optim
+from cartpole.model.rope import RoPE
+from cartpole.model.attention import AttentionLayer
+
+class QiT(nn.Module) :
+    def __init__(self,
+        embed_dim : int = 16,
+        depth : int = 4,
+        num_heads : int = 4,
+        max_len : int = 200,
+        theta : float = 10000.0,
+        in_features : int = 5,
+        out_features : int = 5,
+    ):
+        super().__init__()
+        self.in_proj = nn.Linear(in_features, embed_dim)
+        self.out_proj = nn.Linear(embed_dim, out_features)
+
+        self.head_dim = embed_dim // num_heads
+        self.pos_embd = RoPE(self.head_dim, max_len, theta)
+
+        self.Layer = nn.ModuleList([
+            AttentionLayer(embed_dim, num_heads, self.pos_embd)
+            for _ in range(depth)
+        ])
+
+        self.norm = nn.LayerNorm(embed_dim)
+    
+    def forward(self, x) :
+        x = self.in_proj(x)
+
+        B, N, D = x.shape
+        causal_mask = torch.triu(
+            torch.ones(N, N, device=x.device) * float('-inf'),
+            diagonal=1,
+        )
+        for layer in self.Layer :
+            x = layer(x, causal_mask)
+        
+        x = self.norm(x)
+        x = self.out_proj(x)
+
+        return x
+
+    @torch.no_grad()
+    def generate(self, emb_seq) :
+        return self.forward(emb_seq)[:, -1]
+
+if __name__ == '__main__' :
+    device = 'cuda:0'
+    net = QiT().to(device)
+    L2 = nn.MSELoss()
+    optimizer = optim.AdamW(net.parameters(), lr = 0.001)
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max = 20)
+    for epoch in range(20):
+        sum_loss = 0
+        for step in range(100):
+            data = torch.randn((16, 8, 5), device=device)
+            inputs = torch.cat([data, data], dim=1)
+            output = net(inputs)
+            loss = L2(data, output[:, 7:15])
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            sum_loss += loss.item()
+        scheduler.step()
+        print(sum_loss / 100)
+
+
+
