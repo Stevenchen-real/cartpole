@@ -1,0 +1,117 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+.venv/
+venv/
+env/
+.conda/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# ===== C / C++ =====
+*.o
+*.out
+*.so
+*.dylib
+*.dll
+*.exe
+*.app
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# ===== CUDA =====
+*.ptx
+*.cubin
+*.fatbin
+
+# ===== LaTeX =====
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+
+# ===== Node.js =====
+node_modules/
+.npm/
+package-lock.json
+
+# ===== C# / .NET =====
+bin/
+obj/
+*.user
+*.suo
+*.cache
+
+# ===== 压缩包 / 数据 =====
+*.zip
+*.tar.gz
+*.rar
+*.7z
+*.csv
+*.tsv
+
+# ===== 图片 =====
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+
+# ===== 操作系统 =====
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+
+# ===== 编辑器 / IDE =====
+.idea/
+.vscode/
+.vscode-remote-containers/
+.vscode-server/
+.cursor/
+.cursor-server/
+.opencode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# ===== 环境变量 / 密钥 =====
+.env
+.env.*
+*.local
+secrets/
+*.pem
+*.key
+
+# ===== 系统 / 杂项 =====
+.directory
+*.bak
+*.tmp
+*.temp
+tmp/
+temp/
+*:Zone.Identifier
