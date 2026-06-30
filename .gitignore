@@ -9,7 +9,6 @@ build/
 *.whl
 .venv/
 venv/
-env/
 .conda/
 *.egg
 .pytest_cache/
