@@ -33,12 +33,8 @@ class QiT(nn.Module) :
         x = self.in_proj(x)
 
         B, N, D = x.shape
-        causal_mask = torch.triu(
-            torch.ones(N, N, device=x.device) * float('-inf'),
-            diagonal=1,
-        )
         for layer in self.Layer :
-            x = layer(x, causal_mask)
+            x = layer(x)
         
         x = self.norm(x)
         x = self.out_proj(x)
@@ -48,6 +44,25 @@ class QiT(nn.Module) :
     @torch.no_grad()
     def generate(self, emb_seq) :
         return self.forward(emb_seq)[:, -1]
+
+class QMLP(nn.Module) :
+    def __init__(self) :
+        super().__init__()
+        self.mlp = nn.Sequential(
+            nn.Linear(5, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, 5)
+        )
+    def forward(self, x):
+        return self.mlp(x)
+    
+    @torch.no_grad()
+    def generate(self, emb_seq) :
+        return self.forward(emb_seq[:, -1])
 
 if __name__ == '__main__' :
     device = 'cuda:0'

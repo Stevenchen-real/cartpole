@@ -56,7 +56,7 @@ class GRPOTrainer :
             _, old_logprob = self.agent.estimate(emb_seq)
 
         #advantage
-        advantage = (reward - reward.mean(dim=-1, keepdim=True)) / reward.std(dim=-1, keepdim=True)
+        advantage = (reward - reward.mean(dim=-1, keepdim=True)) / (reward.std(dim=-1, keepdim=True) + 1e-8)
 
         #policy update
         N = emb_seq.shape[0]
@@ -75,14 +75,12 @@ class GRPOTrainer :
             loss = (loss * mask[i:i+B]).sum(dim=-1) / mask[i:i+B].sum(dim=-1)
             sum_loss += loss.sum().item()
             loss = loss.mean()
-
             self.optimizer.zero_grad()
             loss.backward()
             total_norm = torch.nn.utils.clip_grad_norm_(self.agent.model.parameters(), max_norm=1.0)
             self.optimizer.step()
         #print(sum_loss)
         self.scheduler.step()
-
         return sum_loss / N, reward.sum().item() / N
     
     def train(self) :

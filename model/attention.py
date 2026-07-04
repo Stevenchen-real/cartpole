@@ -23,7 +23,7 @@ class MultiHeadAttentionROPE(nn.Module):
         self.v_proj = nn.Linear(embed_dim, embed_dim)
         self.o_proj = nn.Linear(embed_dim, embed_dim)
     
-    def forward(self, x_q, x_k, x_v, attn_mask = None):
+    def forward(self, x_q, x_k, x_v):
         B, N, D = x_q.shape
 
         q = self.q_proj(x_q).view(B, N, self.num_heads, self.head_dim)
@@ -34,12 +34,7 @@ class MultiHeadAttentionROPE(nn.Module):
         k = self.pos_embd(k).transpose(1, 2)
         v = v.transpose(1, 2)
 
-        attn_matrix = (q @ k.transpose(-2, -1)) * self.scale
-        if attn_mask is not None :
-            attn_matrix = attn_matrix + attn_mask        
-
-        attn_weights = F.softmax(attn_matrix, dim=-1)
-        out_v = attn_weights @ v
+        out_v = F.scaled_dot_product_attention(q, k, v, is_causal=True)
 
         out_v = out_v.transpose(1, 2).contiguous().view(B, N, D)
         return self.o_proj(out_v)
@@ -60,10 +55,10 @@ class AttentionLayer(nn.Module):
             nn.Linear(4 * embed_dim, embed_dim),
         )
     
-    def forward(self, x, attn_mask = None) :
+    def forward(self, x) :
         shortcut = x
         x = self.norm1(x)
-        x = self.attn(x, x, x, attn_mask)
+        x = self.attn(x, x, x)
         x = shortcut + x
         return x + self.mlp(self.norm2(x))
     

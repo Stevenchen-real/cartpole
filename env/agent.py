@@ -1,6 +1,7 @@
 import gymnasium as gym
 import torch
 import torch.nn.functional as F
+import numpy as np
 from gymnasium.vector import AsyncVectorEnv
 from cartpole.model.qmodel import QiT
 from time import time
@@ -22,7 +23,8 @@ class QAgent :
         return action
     
     def rollout(self, max_len : int = 200) :
-        obs, info = self.envs.reset()
+        seed = np.random.randint(0, 2**31 - 1)
+        obs, info = self.envs.reset(seed=[seed]*self.num)
         
         emb_seq = torch.zeros((self.num, max_len, 5), device=self.device)
         emb_seq[:, 0, :4] = torch.from_numpy(obs).to(self.device)

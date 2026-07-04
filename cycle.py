@@ -1,15 +1,15 @@
 import gymnasium as gym
 import torch
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.model.qmodel import QiT
+from cartpole.model.qmodel import QiT, QMLP
 from cartpole.env.agent import QAgent
 
-env = AsyncVectorEnv([lambda : gym.make('CartPole-v1', render_mode='human', max_episode_steps=1000) for _ in range(1)])
+env = AsyncVectorEnv([lambda : gym.make('CartPole-v1', max_episode_steps=1000) for _ in range(1)])
 
 device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
-model = QiT(max_len=1000)
-model.load_state_dict(torch.load('./test/checkpoints/checkpoint_1000.pt', weights_only=True))
+model = QMLP() #QiT(max_len=1000)
+model.load_state_dict(torch.load('./checkpoints-random-500/checkpoint_3000.pt', weights_only=True))
 model.to(device)
 
 agent = QAgent(model, env, device)
