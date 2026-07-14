@@ -1,8 +1,8 @@
 import gymnasium as gym
 import torch
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.model.qmodel import QiT, QMLP
-from cartpole.env.agent import QAgent
+from model.qmodel import QiT, QMLP
+from env.agent import QAgent
 
 env = AsyncVectorEnv([lambda : gym.make('CartPole-v1', max_episode_steps=1000) for _ in range(1)])
 

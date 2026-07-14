@@ -2,8 +2,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-from cartpole.model.rope import RoPE
-from cartpole.model.attention import AttentionLayer
+from .rope import RoPE
+from .attention import AttentionLayer
 
 class QiT(nn.Module) :
     def __init__(self,

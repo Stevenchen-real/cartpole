@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from cartpole.model.rope import RoPE
+from .rope import RoPE
 
 class MultiHeadAttentionROPE(nn.Module):
     def __init__(self,

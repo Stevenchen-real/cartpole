@@ -5,8 +5,6 @@ import torch.optim as optim
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 from torch.optim.lr_scheduler import LinearLR, CosineAnnealingLR, SequentialLR
-from cartpole.env.agent import QAgent
-from cartpole.model.qmodel import QiT
 
 def warm_cosine_scheduler(optimizer, steps, warm_ratio) :
     warmup_steps = int(steps * warm_ratio)
@@ -30,7 +28,7 @@ def warm_cosine_scheduler(optimizer, steps, warm_ratio) :
 
 class GRPOTrainer :
     def __init__(self, 
-        agent : QAgent, 
+        agent, 
         learning_rate : float = 5e-6,
         batch_size : int = 4,
         steps : int = 300,

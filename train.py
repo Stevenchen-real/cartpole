@@ -5,11 +5,11 @@ import random
 import numpy as np
 import gymnasium as gym
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.env.agent import QAgent, VAgent
-from cartpole.model.qmodel import QiT, QMLP, QVAE
-from cartpole.trainer.grpo import GRPOTrainer
-from cartpole.env.act import car_act_func, cont_car_act_func
-from cartpole.env.reward import car_rwd_func, default_rwd_func
+from env.agent import QAgent, VAgent
+from model.qmodel import QiT, QMLP, QVAE
+from trainer.grpo import GRPOTrainer
+from env.act import car_act_func, cont_car_act_func
+from env.reward import car_rwd_func, default_rwd_func
 
 torch.manual_seed(42)
 np.random.seed(42)

@@ -2,10 +2,10 @@ import gymnasium as gym
 import torch
 import imageio
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.model.qmodel import QiT, QVAE, QMLP
-from cartpole.env.agent import QAgent, VAgent
-from cartpole.env.act import car_act_func, cont_car_act_func
-from cartpole.env.reward import car_rwd_func
+from model.qmodel import QiT, QVAE, QMLP
+from env.agent import QAgent, VAgent
+from env.act import car_act_func, cont_car_act_func
+from env.reward import car_rwd_func
 
 env = AsyncVectorEnv([lambda : gym.make('MountainCarContinuous-v0', render_mode='rgb_array_list') for _ in range(1)])
 

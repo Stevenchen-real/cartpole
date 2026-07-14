@@ -4,8 +4,7 @@ import torch.nn.functional as F
 import numpy as np
 import math
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.model.qmodel import QiT, QVAE, QMLP
-from cartpole.env.reward import default_rwd_func
+from .reward import default_rwd_func
 from time import time
 
 class QAgent :
@@ -89,7 +88,7 @@ class VAgent(QAgent):
         log_prob = -0.5 * (mu[:, :-1, 0] - emb_seq[:, 1:, -1]) ** 2 / var[:, :-1, 0] - 0.5 * torch.log(2.0 * torch.pi * var[:, :-1, 0])
         return log_prob
 
-
+'''
 if __name__ == '__main__' :
 
     envs = AsyncVectorEnv([lambda : gym.make('MountainCar-v0', max_episode_steps=500) for _ in range(256)])
@@ -110,3 +109,4 @@ if __name__ == '__main__' :
     #pred, logprob = agent.estimate(r_seq)
     #print(pred.shape)
     #print(logprob.shape, logprob.min(), logprob.max())
+'''
