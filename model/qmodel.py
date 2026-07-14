@@ -46,16 +46,16 @@ class QiT(nn.Module) :
         return self.forward(emb_seq)[:, -1]
 
 class QMLP(nn.Module) :
-    def __init__(self) :
+    def __init__(self, env_feat, act_feat) :
         super().__init__()
         self.mlp = nn.Sequential(
-            nn.Linear(5, 64),
+            nn.Linear(env_feat + 1, 64),
             nn.ReLU(),
             nn.Linear(64, 64),
             nn.ReLU(),
             nn.Linear(64, 64),
             nn.ReLU(),
-            nn.Linear(64, 5)
+            nn.Linear(64, act_feat)
         )
     def forward(self, x):
         return self.mlp(x)
@@ -63,6 +63,26 @@ class QMLP(nn.Module) :
     @torch.no_grad()
     def generate(self, emb_seq) :
         return self.forward(emb_seq[:, -1])
+
+class QVAE(nn.Module) :
+    def __init__(self, env_feat, act_dim) :
+        super().__init__()
+        self.mlp = nn.Sequential(
+            nn.Linear(env_feat, 64),
+            nn.ReLU(),
+            nn.Linear(64, 2 * act_dim)
+        )
+    
+    def forward(self, x) :
+        x = self.mlp(x)
+        mu, sigma = x.chunk(2, dim=-1)
+        sigma = F.sigmoid(sigma)
+        noise = torch.randn_like(mu)
+        return mu * (1 - sigma) + sigma * noise, mu, sigma
+    
+    @torch.no_grad()
+    def generate(self, emb) :
+        return self.forward(emb)
 
 if __name__ == '__main__' :
     device = 'cuda:0'

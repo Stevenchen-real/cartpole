@@ -30,8 +30,12 @@ class MultiHeadAttentionROPE(nn.Module):
         k = self.k_proj(x_k).view(B, N, self.num_heads, self.head_dim)
         v = self.v_proj(x_v).view(B, N, self.num_heads, self.head_dim)
 
-        q = self.pos_embd(q).transpose(1, 2)
-        k = self.pos_embd(k).transpose(1, 2)
+        if self.pos_embd is not None :
+            q = self.pos_embd(q)
+            k = self.pos_embd(k)
+
+        q = q.transpose(1, 2)
+        k = k.transpose(1, 2)
         v = v.transpose(1, 2)
 
         out_v = F.scaled_dot_product_attention(q, k, v, is_causal=True)

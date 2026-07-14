@@ -2,32 +2,42 @@ import gymnasium as gym
 import torch
 import torch.nn.functional as F
 import numpy as np
+import math
 from gymnasium.vector import AsyncVectorEnv
-from cartpole.model.qmodel import QiT
+from cartpole.model.qmodel import QiT, QVAE, QMLP
+from cartpole.env.reward import default_rwd_func
 from time import time
 
 class QAgent :
     def __init__(self, 
-        model : QiT, 
+        model, 
         envs : AsyncVectorEnv, 
-        device = 'cpu'
+        act_func = lambda x : x,
+        rwd_func = default_rwd_func,
+        env_feat = 4,
+        act_feat = 2,
+        device = 'cpu',
     ) :
         self.model = model
         self.envs = envs
         self.device = device
         self.num = envs.num_envs
+        self.env_feat = env_feat
+        self.act_feat = act_feat
+        self.act_func = act_func
+        self.rwd_func = rwd_func
     
     def act(self, emb_seq) :
-        logits = self.model.generate(emb_seq)[:, 4]
-        action = torch.bernoulli(F.sigmoid(logits))
-        return action
+        logits = self.model.generate(emb_seq)
+        action = torch.multinomial(F.softmax(logits, dim=-1), num_samples=1).flatten()
+        return self.act_func(action), action
     
     def rollout(self, max_len : int = 200) :
         seed = np.random.randint(0, 2**31 - 1)
         obs, info = self.envs.reset(seed=[seed]*self.num)
         
-        emb_seq = torch.zeros((self.num, max_len, 5), device=self.device)
-        emb_seq[:, 0, :4] = torch.from_numpy(obs).to(self.device)
+        emb_seq = torch.zeros((self.num, max_len, self.env_feat + 1), device=self.device)
+        emb_seq[:, 0, :self.env_feat] = torch.from_numpy(obs).to(self.device)
         total_reward = torch.zeros((self.num, ), device=self.device)
         mask = [True] * self.num
         mask_mat = []
@@ -35,12 +45,13 @@ class QAgent :
         for _ in range(1, max_len) : 
 
             mask_mat.append([bool(x) for x in mask])
-            action = self.act(emb_seq[:, :_])
-            obs, reward, terminated, truncated, info = self.envs.step(action.long().cpu().numpy())
+            action, action_emb = self.act(emb_seq[:, :_])
 
+            obs, reward, terminated, truncated, info = self.envs.step(action)
+            
             mask &= (terminated == False)
-            total_reward += torch.from_numpy(mask * reward).to(self.device)
-            emb_seq[:, _] = torch.cat([torch.from_numpy(obs).to(self.device), action.unsqueeze(1)], dim=1)
+            total_reward = self.rwd_func(reward, obs, mask, total_reward)
+            emb_seq[:, _] = torch.cat([torch.from_numpy(obs).to(self.device), action_emb.unsqueeze(1)], dim=1)
 
             if mask.sum() == 0 : 
                 emb_seq = emb_seq[:, :_+1]
@@ -53,25 +64,48 @@ class QAgent :
         input : (B, N, 5)
         output : (B, N - 1, 4), (B, N - 1)
         """
-        hidden = self.model(emb_seq)
-        logit = hidden[:, :-1, 4] * (2 * emb_seq[:, 1:, 4] - 1)
-        log_prob = logit - F.softplus(logit)
-        return hidden[:, :-1, :4], log_prob
+        logit = self.model(emb_seq)
+        weight = F.softmax(logit, dim=-1)
+        index = emb_seq[:, 1:, -1].long().unsqueeze(2)
+        log_prob = torch.gather(input=torch.log(weight[:, :-1]), dim=-1, index=index)[..., -1]
+        return log_prob
+
+class VAgent(QAgent):
+    def __init__(self, *args, **kwargs) :
+        super().__init__(*args, **kwargs)
+    
+    def act(self, emb_seq) :
+        output, _, __ = self.model.generate(emb_seq[:, -1, :self.env_feat])
+        return self.act_func(output.flatten()), output.flatten()
+    
+    def estimate(self, emb_seq):
+        """
+        input : (B, N, 5)
+        output : (B, N, 1), (B, N - 1)
+        """
+        _, mu, sigma = self.model(emb_seq[:, :, :self.env_feat])
+        mu = mu * (1 - sigma)
+        var = sigma ** 2 + 1e-8
+        log_prob = -0.5 * (mu[:, :-1, 0] - emb_seq[:, 1:, -1]) ** 2 / var[:, :-1, 0] - 0.5 * torch.log(2.0 * torch.pi * var[:, :-1, 0])
+        return log_prob
 
 
 if __name__ == '__main__' :
 
-    envs = AsyncVectorEnv([lambda : gym.make('CartPole-v1') for _ in range(256)])
-    model = QiT(max_len=500).to('cuda:0')
-    model.load_state_dict(torch.load('./test/checkpoints/checkpoint_1000.pt', weights_only=True))
-    agent = QAgent(model, envs, device='cuda:0')
+    envs = AsyncVectorEnv([lambda : gym.make('MountainCar-v0', max_episode_steps=500) for _ in range(256)])
+    model = QMLP(2, 3).to('cuda:0')
+    model.load_state_dict(torch.load('./checkpoints-qvae/checkpoint_100.pt', weights_only=True))
+    agent = QAgent(model, envs, 2, 3, device='cuda:0')
 
     t1 = time()
     r_seq, reward, mask = agent.rollout(500)
     t2 = time()
 
+    log_prob = agent.estimate(r_seq)
+    print(log_prob.shape, log_prob.min(), log_prob.max())
+
     print(r_seq.shape, reward.shape, mask.shape)
-    print(reward)
+    print(reward.max())
     print(t2 - t1)
     #pred, logprob = agent.estimate(r_seq)
     #print(pred.shape)

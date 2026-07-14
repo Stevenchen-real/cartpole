@@ -53,7 +53,7 @@ class GRPOTrainer :
         #rollout
         emb_seq, reward, mask = self.agent.rollout(self.max_len)
         with torch.no_grad() :
-            _, old_logprob = self.agent.estimate(emb_seq)
+            old_logprob = self.agent.estimate(emb_seq)
 
         #advantage
         advantage = (reward - reward.mean(dim=-1, keepdim=True)) / (reward.std(dim=-1, keepdim=True) + 1e-8)
@@ -63,15 +63,11 @@ class GRPOTrainer :
         B = self.batch_size
         sum_loss = 0
         for i in range(0, N, self.batch_size) :
-            pred, logprob = self.agent.estimate(emb_seq[i:i+B])
+            logprob = self.agent.estimate(emb_seq[i:i+B])
             ratio = torch.exp(logprob - old_logprob[i:i+B])
-
             policy_loss = -torch.min(ratio * advantage[i:i+B, None], 
                                      ratio.clamp(1 - 0.2, 1 + 0.2) * advantage[i:i+B, None])
-            pred_loss = ((pred - emb_seq[i:i+B, 1:, :4]) * (pred - emb_seq[i:i+B, 1:, :4])).mean(dim=-1)
-
-            loss = policy_loss #+ pred_loss
-            #print(policy_loss.min(), policy_loss.max())
+            loss = policy_loss
             loss = (loss * mask[i:i+B]).sum(dim=-1) / mask[i:i+B].sum(dim=-1)
             sum_loss += loss.sum().item()
             loss = loss.mean()
@@ -88,7 +84,7 @@ class GRPOTrainer :
         reward_list = []
         for step in pbar:
             loss, reward = self.step()
-            pbar.set_postfix(loss=f'{loss:.4f}', reward=f'{reward:.4f}')
+            pbar.set_postfix(loss=f'{loss:.4f}', reward=f'{reward:.8f}')
             reward_list.append(reward)
             if (step + 1) % self.save_steps == 0 :
                 torch.save(self.agent.model.state_dict(), self.save_path+f'checkpoint_{step+1}.pt')
