@@ -8,7 +8,7 @@ from gymnasium.vector import AsyncVectorEnv
 from env.agent import QAgent, VAgent
 from model.qmodel import QiT, QMLP, QVAE
 from trainer.grpo import GRPOTrainer
-from env.act import car_act_func, cont_car_act_func
+from env.act import car_act_func, cont_car_act_func, dis_car_act_func, pend_act_func
 from env.reward import car_rwd_func, default_rwd_func
 
 torch.manual_seed(42)
@@ -19,12 +19,12 @@ if torch.cuda.is_available():
 
 device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
 
-model = QMLP(2, 3)
+model = QVAE(3, 1)
 #model.load_state_dict(torch.load('./test/checkpoints-test/checkpoint_500.pt', weights_only=True))
 model.to(device)
 
-envs = AsyncVectorEnv([lambda : gym.make('MountainCar-v0') for _ in range(16)])
-agent = QAgent(model, envs, car_act_func, car_rwd_func, 2, 1, device)
+envs = AsyncVectorEnv([lambda : gym.make('Pendulum-v1') for _ in range(16)])
+agent = VAgent(model, envs, pend_act_func, default_rwd_func, 3, 1, device)
 
 trainer = GRPOTrainer(
     agent=agent, 
@@ -33,7 +33,7 @@ trainer = GRPOTrainer(
     steps=500,
     save_steps=250,
     save_path='./test/checkpoints-test/',
-    max_len=200,
+    max_len=500,
 )
 
 trainer.train()

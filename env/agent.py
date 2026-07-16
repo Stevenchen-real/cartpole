@@ -83,7 +83,6 @@ class VAgent(QAgent):
         output : (B, N, 1), (B, N - 1)
         """
         _, mu, sigma = self.model(emb_seq[:, :, :self.env_feat])
-        mu = mu * (1 - sigma)
         var = sigma ** 2 + 1e-8
         log_prob = -0.5 * (mu[:, :-1, 0] - emb_seq[:, 1:, -1]) ** 2 / var[:, :-1, 0] - 0.5 * torch.log(2.0 * torch.pi * var[:, :-1, 0])
         return log_prob

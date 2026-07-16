@@ -15,3 +15,9 @@ update 2026/7/15 :
 - 统一了act和reward的修饰
 
 - 新增了效果很差的Gaussian Noise版本
+
+update 2026/7/16 :
+
+- 更新了 Pendulum 的训练
+
+- Gaussian Noise 站起来了

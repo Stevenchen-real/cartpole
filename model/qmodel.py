@@ -64,11 +64,26 @@ class QMLP(nn.Module) :
     def generate(self, emb_seq) :
         return self.forward(emb_seq[:, -1])
 
+class ResBlock(nn.Module) :
+    def __init__(self, in_feat, out_feat) :
+        super().__init__()
+        self.mlp = nn.Sequential(
+            nn.Linear(in_feat, 4 * in_feat),
+            nn.ReLU(),
+            nn.Linear(4 * in_feat, out_feat)
+        )
+    def forward(self, x):
+        return x + self.mlp(x)
+
 class QVAE(nn.Module) :
     def __init__(self, env_feat, act_dim) :
         super().__init__()
         self.mlp = nn.Sequential(
             nn.Linear(env_feat, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
             nn.ReLU(),
             nn.Linear(64, 2 * act_dim)
         )
@@ -76,9 +91,9 @@ class QVAE(nn.Module) :
     def forward(self, x) :
         x = self.mlp(x)
         mu, sigma = x.chunk(2, dim=-1)
-        sigma = F.sigmoid(sigma)
+        sigma = torch.exp(sigma)
         noise = torch.randn_like(mu)
-        return mu * (1 - sigma) + sigma * noise, mu, sigma
+        return mu + sigma * noise, mu, sigma
     
     @torch.no_grad()
     def generate(self, emb) :
