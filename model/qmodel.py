@@ -91,13 +91,39 @@ class QVAE(nn.Module) :
     def forward(self, x) :
         x = self.mlp(x)
         mu, sigma = x.chunk(2, dim=-1)
-        sigma = torch.exp(sigma)
+        sigma = sigma.clamp(min=-2, max=2)
         noise = torch.randn_like(mu)
-        return mu + sigma * noise, mu, sigma
+        return mu + torch.exp(sigma) * noise, mu, sigma
     
     @torch.no_grad()
     def generate(self, emb) :
         return self.forward(emb)
+
+class QFlow(nn.Module) :
+    def __init__(self, env_feat, act_feat) :
+        super().__init__()
+        self.mlp = nn.Sequential(
+            nn.Linear(env_feat + act_feat + 1, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, act_feat)
+        )
+        self.act_feat = act_feat
+    
+    def forward(self, env, act, t) :
+        return self.mlp(torch.cat([env, act, t], dim=-1))
+    
+    @torch.no_grad()
+    def generate(self, emb, step=10) :
+        act = torch.randn((emb.shape[0], self.act_feat), device=emb.device)
+        t = torch.ones((emb.shape[0], 1), device=emb.device)
+        for i in range(step) :
+            act += self.forward(emb, act, t * i / step) / step
+        return act
+
 
 if __name__ == '__main__' :
     device = 'cuda:0'

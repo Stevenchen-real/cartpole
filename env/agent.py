@@ -83,10 +83,28 @@ class VAgent(QAgent):
         output : (B, N, 1), (B, N - 1)
         """
         _, mu, sigma = self.model(emb_seq[:, :, :self.env_feat])
-        var = sigma ** 2 + 1e-8
-        log_prob = -0.5 * (mu[:, :-1, 0] - emb_seq[:, 1:, -1]) ** 2 / var[:, :-1, 0] - 0.5 * torch.log(2.0 * torch.pi * var[:, :-1, 0])
+        log_prob = -0.5 * (mu[:, :-1, 0] - emb_seq[:, 1:, -1]) ** 2 * torch.exp(-2 * sigma[:, :-1, 0]) - sigma[:, :-1, 0]
         return log_prob
 
+class FAgent(VAgent):
+    def __init__(self, *args, **kwargs) :
+        super().__init__(*args, **kwargs)
+
+    def act(self, emb_seq) :
+        output = self.model.generate(emb_seq[:, -1, :self.env_feat])
+        return self.act_func(output.flatten()), output.flatten()
+    
+    def estimate(self, emb_seq):
+        """
+        input : (B, N, 5)
+        output : (B, N, 1), (B, N - 1)
+        """
+        t = torch.rand((emb_seq.shape[0], emb_seq.shape[1]-1, 1), device=emb_seq.device)
+        target = emb_seq[:, 1:, self.env_feat:]
+        noise = torch.randn_like(target)
+        inputs = target * t + noise * (1 - t)
+        x_pred = self.model(emb_seq[:, :-1, :self.env_feat], inputs, t)
+        return (x_pred - target + noise) ** 2
 '''
 if __name__ == '__main__' :
 

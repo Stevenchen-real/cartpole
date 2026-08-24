@@ -2,10 +2,10 @@ import gymnasium as gym
 import torch
 import imageio
 from gymnasium.vector import AsyncVectorEnv
-from model.qmodel import QiT, QVAE, QMLP
-from env.agent import QAgent, VAgent
+from model.qmodel import QiT, QVAE, QMLP, QFlow
+from env.agent import QAgent, VAgent, FAgent
 from env.act import car_act_func, cont_car_act_func, pend_act_func
-from env.reward import car_rwd_func
+from env.reward import car_rwd_func, default_rwd_func
 
 env = AsyncVectorEnv([lambda : gym.make('Pendulum-v1', render_mode='rgb_array_list', max_episode_steps=1000) for _ in range(1)])
 
@@ -14,10 +14,10 @@ device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
 env_feat = 3
 act_feat = 1
 model = QVAE(env_feat, act_feat)
-model.load_state_dict(torch.load('./test/checkpoints-pend-cont/checkpoint_500.pt', weights_only=True))
+model.load_state_dict(torch.load('./test/checkpoints-test/checkpoint_1000.pt', weights_only=True))
 model.to(device)
 
-agent = VAgent(model, env, pend_act_func, car_rwd_func, env_feat, act_feat, device)
+agent = VAgent(model, env, pend_act_func, default_rwd_func, env_feat, act_feat, device)
 
 frames = []
 for epochs in range(2) :
